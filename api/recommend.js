@@ -31,7 +31,7 @@ export default async function handler(req, res) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json' }
       }),
-      signal: AbortSignal.timeout(9000)
+      signal: AbortSignal.timeout(15000)
     });
     if (!r.ok) {
       console.error('Gemini', r.status, await r.text());
