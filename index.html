@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripFlow AI｜智慧旅遊行程規劃平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    @media print {
+      header, aside, #subNavTabs, .no-print { display: none !important; }
+      main { max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="showDashboard()">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shadow-sm">
+          TF
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-none">TripFlow AI</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">智慧旅遊行程規劃平台</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="backHomeBtn" onclick="showDashboard()" class="hidden text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">
+          ← 我的旅程
+        </button>
+        <button onclick="openNewTripModal()" class="text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 px-3.5 py-1.5 rounded-lg shadow-sm transition">
+          ＋ 新增旅程
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">我的旅程</h2>
+          <p class="text-sm text-slate-500 mt-1">點選任一旅程進入規劃畫面，支援行程編輯、航班與住宿、備忘錄及圖片附件管理。</p>
+        </div>
+        <div class="text-xs text-slate-500 bg-white border border-slate-200 px-3 py-2 rounded-lg">
+          資料自動儲存於本機瀏覽器 <span class="font-mono text-slate-700">localStorage</span>（可部署至 GitHub Pages）
+        </div>
+      </div>
+
+      <div id="tripCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- PLANNER VIEW -->
+    <section id="plannerView" class="hidden">
+      <!-- Trip Header Banner -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 mb-4 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="plannerBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200"></span>
+              <span id="plannerDaysText" class="text-xs text-slate-500"></span>
+            </div>
+            <h2 id="plannerTitle" class="text-2xl font-bold text-slate-900 mt-1.5"></h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button onclick="copyItinerary()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+              📋 複製行程
+            </button>
+            <button onclick="window.print()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+              🖨 列印 / PDF
+            </button>
+            <button onclick="deleteCurrentTrip()" class="text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-lg transition">
+              🗑 刪除旅程
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Budget Progress Bar -->
+        <div id="budgetBarSection" class="hidden mt-4 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+            <span class="text-slate-600 font-medium">目前預估花費 / 總預算（選填）</span>
+            <span id="budgetSummaryText" class="font-semibold text-slate-900"></span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="budgetProgressBar" class="h-full bg-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub Navigation Tabs -->
+      <div id="subNavTabs" class="flex items-center gap-2 overflow-x-auto custom-scroll mb-5 pb-1">
+        <button onclick="switchSection('flightHotel')" data-section="flightHotel" class="sec-tab shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          ✈️ 航班與住宿
+        </button>
+        <button onclick="switchSection('itinerary')" data-section="itinerary" class="sec-tab shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          📅 行程規劃
+        </button>
+        <button onclick="switchSection('memo')" data-section="memo" class="sec-tab shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          📝 旅程備忘錄
+        </button>
+      </div>
+
+      <!-- SECTION 1: ITINERARY (Dual Column) -->
+      <div id="sectionItinerary" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT COLUMN: Timeline -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 px-4 pt-3 bg-slate-50/70">
+            <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0">
+              <!-- Rendered by JS -->
+            </div>
+            <button onclick="openAddStopModal()" class="shrink-0 mb-2 ml-2 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1.5 rounded-lg transition no-print">
+              ＋ 手動新增
+            </button>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 id="currentDayHeading" class="font-bold text-slate-900"></h3>
+              <span id="currentDayCost" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full"></span>
+            </div>
+            <div id="timelineList" class="space-y-3">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: AI Suggestions Sidebar -->
+        <aside class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden sticky top-20">
+          <div class="p-4 border-b border-slate-200 bg-gradient-to-r from-teal-50 to-sky-50">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
+                  <span>✨</span> AI 景點與美食建議
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">點擊「＋ 加入」直接放進左側當前天數</p>
+              </div>
+              <button onclick="autoFillCurrentDay()" class="shrink-0 text-xs font-semibold text-white bg-amber-500 hover:bg-amber-600 px-3 py-1.5 rounded-lg shadow-sm transition">
+                ⚡ 一鍵排滿本日
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 mt-3 overflow-x-auto custom-scroll">
+              <button onclick="setSuggestionFilter('all')" data-filter="all" class="filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-slate-900 text-white">全部</button>
+              <button onclick="setSuggestionFilter('attraction')" data-filter="attraction" class="filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200">景點</button>
+              <button onclick="setSuggestionFilter('food')" data-filter="food" class="filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200">美食</button>
+              <button onclick="setSuggestionFilter('shopping')" data-filter="shopping" class="filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200">購物</button>
+            </div>
+          </div>
+
+          <div class="p-4 max-h-[540px] overflow-y-auto custom-scroll">
+            <div id="suggestionList" class="space-y-3"></div>
+            <div class="mt-4 pt-3 border-t border-slate-100">
+              <button id="aiMoreBtn" onclick="fetchMoreAISuggestions()" class="w-full py-2.5 px-4 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-700 text-sm font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-teal-50">
+                <span>🤖</span> 請 AI 推薦更多新景點
+              </button>
+              <p id="aiStatusNote" class="text-[11px] text-slate-400 text-center mt-2"></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- SECTION 2: FLIGHTS & HOTELS -->
+      <div id="sectionFlightHotel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Flights -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">✈️ 航班資訊</h3>
+              <p class="text-xs text-slate-500 mt-0.5">輸入日期與班機號可自動帶入常見航線時間，或一鍵 Google 查最新時刻</p>
+            </div>
+            <button onclick="openFlightModal()" class="shrink-0 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 px-3 py-1.5 rounded-lg transition">
+              ＋ 新增航班
+            </button>
+          </div>
+          <div id="flightList" class="space-y-3"></div>
+        </div>
+
+        <!-- Hotels -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">🏨 住宿資訊</h3>
+              <p class="text-xs text-slate-500 mt-0.5">支援多間飯店紀錄，附 Google 地圖快速導航按鈕</p>
+            </div>
+            <button onclick="openHotelModal()" class="shrink-0 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 px-3 py-1.5 rounded-lg transition">
+              ＋ 新增住宿
+            </button>
+          </div>
+          <div id="hotelList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: MEMOS (with embedded image attachment upload) -->
+      <div id="sectionMemo" class="hidden space-y-5 max-w-4xl">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">📝 旅程備忘錄</h3>
+              <p class="text-xs text-slate-500 mt-0.5">記錄行前必帶物品、網卡資訊、退稅提醒或當地注意事項</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleAddMemo(event)" class="flex gap-2 mb-5">
+            <input id="memoInput" type="text" required placeholder="新增備忘事項（例如：帶轉接頭、確認 eSIM 開通）" class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <button type="submit" class="shrink-0 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl transition">
+              ＋ 新增
+            </button>
+          </form>
+
+          <div id="memoList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Embedded Image Upload Panel inside Memos -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">🖼 圖片附件</h4>
+              <p class="text-xs text-slate-500 mt-0.5">可上傳憑證、QR Code 或票券截圖；系統會自動壓縮並存於本機瀏覽器，點擊可放大檢視。</p>
+            </div>
+            <button onclick="openPhotoModal()" class="shrink-0 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl transition">
+              ＋ 上傳圖片
+            </button>
+          </div>
+
+          <div id="memoPhotoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: New Trip -->
+  <div id="newTripModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">建立新旅程</h3>
+        <button onclick="closeModal('newTripModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleCreateTrip(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">目的地（國家或城市）<span class="text-rose-500">*</span></label>
+          <input id="newTripDest" type="text" required placeholder="例如：澳門、東京、京都" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">旅遊天數 <span class="text-rose-500">*</span></label>
+            <input id="newTripDays" type="number" min="1" max="14" value="3" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">總預算 NT$（選填）</label>
+            <input id="newTripBudget" type="number" min="0" step="500" placeholder="可留空" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">旅遊風格</label>
+          <select id="newTripStyle" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <option value="美食輕旅行">美食輕旅行</option>
+            <option value="經典必去踩點">經典必去踩點</option>
+            <option value="放鬆度假慢活">放鬆度假慢活</option>
+            <option value="購物與打卡">購物與打卡</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('newTripModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">建立並開始規劃</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Stop -->
+  <div id="addStopModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="stopModalTitle" class="text-lg font-bold text-slate-900">新增行程項目</h3>
+        <button onclick="closeModal('addStopModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleSaveStop(event)" class="space-y-3.5">
+        <input type="hidden" id="editStopIdx" value="-1">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">景點 / 餐廳名稱 <span class="text-rose-500">*</span></label>
+          <input id="stopName" type="text" required placeholder="例如：大三巴牌坊" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">建議時段 <span class="text-rose-500">*</span></label>
+            <input id="stopTime" type="text" required placeholder="例如：09:30" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">停留時間 <span class="text-rose-500">*</span></label>
+            <input id="stopDuration" type="text" required placeholder="例如：1.5 小時" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">類型 <span class="text-rose-500">*</span></label>
+            <select id="stopCategory" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="attraction">景點</option>
+              <option value="food">美食</option>
+              <option value="shopping">購物</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">預估花費 NT$（選填）</label>
+            <input id="stopCost" type="number" min="0" placeholder="可留空" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">備註 / 交通方式（選填）</label>
+          <input id="stopNote" type="text" placeholder="例如：搭免費接駁車前往" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('addStopModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">儲存行程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Flight -->
+  <div id="flightModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">新增航班資訊</h3>
+        <button onclick="closeModal('flightModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleAddFlight(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">方向</label>
+            <select id="flightType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="去程">去程</option>
+              <option value="回程">回程</option>
+              <option value="中轉">中轉</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">日期 <span class="text-rose-500">*</span></label>
+            <input id="flightDate" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">班機編號 <span class="text-rose-500">*</span></label>
+          <div class="flex gap-2">
+            <input id="flightNo" type="text" required placeholder="例如：JX205、BR132、IT736" class="flex-1 uppercase border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none font-mono">
+            <button type="button" onclick="lookupFlight()" class="shrink-0 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition">
+              自動帶入
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">若內建資料庫查無此班機，可點擊下方按鈕到 Google 確認最新起降時間。</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">出發地 / 航廈</label>
+            <input id="flightFrom" type="text" placeholder="例如：TPE T1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">目的地 / 航廈</label>
+            <input id="flightTo" type="text" placeholder="例如：MFM" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">起飛時間 <span class="text-rose-500">*</span></label>
+            <input id="flightDepTime" type="time" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">抵達時間 <span class="text-rose-500">*</span></label>
+            <input id="flightArrTime" type="time" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">備註（訂位代號 / 行李額度）</label>
+          <input id="flightNote" type="text" placeholder="例如：手提 7kg + 託運 20kg" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="openGoogleFlightSearch()" class="text-xs font-medium text-teal-700 hover:underline">
+            🔍 Google 查此班機時刻
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('flightModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">儲存航班</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Hotel -->
+  <div id="hotelModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">新增住宿資訊</h3>
+        <button onclick="closeModal('hotelModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleAddHotel(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">飯店 / 民宿名稱 <span class="text-rose-500">*</span></label>
+          <input id="hotelName" type="text" required placeholder="例如：澳門倫敦人酒店" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">入住日期 <span class="text-rose-500">*</span></label>
+            <input id="hotelCheckIn" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">退房日期 <span class="text-rose-500">*</span></label>
+            <input id="hotelCheckOut" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">地址 / 交通方式</label>
+          <input id="hotelAddress" type="text" placeholder="例如：近地鐵 3 號出口步行 5 分鐘" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">訂房平台 / 訂房代號（選填）</label>
+          <input id="hotelRef" type="text" placeholder="例如：Agoda #12345678" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">備註（Check-in 時間 / 早餐 / 寄放行李）</label>
+          <input id="hotelNote" type="text" placeholder="例如：15:00 入住，可免費寄放行李" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('hotelModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">儲存住宿</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Upload Memo Photo -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">上傳圖片</h3>
+        <button onclick="closeModal('photoModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleAddPhoto(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">圖片說明（選填）</label>
+          <input id="photoLabel" type="text" placeholder="例如：飯店憑證、QR Code、車票截圖" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">選擇圖片（PNG / JPG）<span class="text-rose-500">*</span></label>
+          <input id="photoFile" type="file" accept="image/*" required class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+          <p class="text-[11px] text-slate-400 mt-1.5">系統會自動壓縮圖片以節省瀏覽器儲存空間，並保留清晰度。</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('photoModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">上傳並儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Image Lightbox -->
+  <div id="lightboxModal" onclick="closeModal('lightboxModal')" class="hidden fixed inset-0 z-50 bg-slate-900/90 flex flex-col items-center justify-center p-4">
+    <p id="lightboxCaption" class="text-white font-semibold text-sm mb-3"></p>
+    <img id="lightboxImg" src="" alt="" class="max-h-[80vh] max-w-[95vw] rounded-xl bg-white p-2 shadow-2xl">
+    <p class="text-slate-300 text-xs mt-3">點擊任意處關閉</p>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'tripflow_ai_trips_v3';
+    localStorage.removeItem('tripflow_gemini_api_key'); // 清掉舊版留下的金鑰
+
+    const FLIGHT_DB = {
+      'JX205': { from: 'TPE T1', to: 'MFM', dep: '08:00', arr: '09:50', note: '星宇航空（桃園→澳門）' },
+      'JX206': { from: 'MFM', to: 'TPE T1', dep: '10:55', arr: '12:40', note: '星宇航空（澳門→桃園）' },
+      'BR801': { from: 'TPE T2', to: 'MFM', dep: '10:00', arr: '11:50', note: '長榮航空（桃園→澳門）' },
+      'BR802': { from: 'MFM', to: 'TPE T2', dep: '13:00', arr: '14:45', note: '長榮航空（澳門→桃園）' },
+      'BR132': { from: 'TPE T2', to: 'KIX T1', dep: '08:30', arr: '12:00', note: '長榮航空（桃園→關西）' },
+      'BR131': { from: 'KIX T1', to: 'TPE T2', dep: '13:10', arr: '15:10', note: '長榮航空（關西→桃園）' },
+      'JX820': { from: 'TPE T1', to: 'KIX T1', dep: '07:40', arr: '11:10', note: '星宇航空（桃園→關西）' },
+      'JX821': { from: 'KIX T1', to: 'TPE T1', dep: '12:20', arr: '14:30', note: '星宇航空（關西→桃園）' },
+      'JX800': { from: 'TPE T1', to: 'NRT T2', dep: '08:30', arr: '12:45', note: '星宇航空（桃園→成田）' },
+      'JX801': { from: 'NRT T2', to: 'TPE T1', dep: '13:55', arr: '16:35', note: '星宇航空（成田→桃園）' },
+      'IT736': { from: 'TPE T1', to: 'ISG', dep: '12:30', arr: '14:25', note: '台灣虎航（桃園→石垣島）' },
+      'CX463': { from: 'TPE T1', to: 'HKG T1', dep: '06:00', arr: '08:05', note: '國泰航空（桃園→香港）' }
+    };
+
+    const DEFAULT_SUGGESTIONS = {
+      '澳門': [
+        { name: '大三巴牌坊', time: '09:30', duration: '1 小時', cost: 0, category: 'attraction', note: '建議早上前往避開人潮，順遊戀愛巷與大砲台' },
+        { name: '議事亭前地', time: '11:00', duration: '1 小時', cost: 0, category: 'attraction', note: '葡式黑白碎石廣場，周邊伴手禮店密集' },
+        { name: '安德魯餅店（路環總店）', time: '15:00', duration: '45 分鐘', cost: 250, category: 'food', note: '必吃現烤葡式蛋塔，附近海邊很好拍照' },
+        { name: '官也街', time: '17:00', duration: '1.5 小時', cost: 800, category: 'shopping', note: '氹仔美食與伴手禮一條街，可買杏仁餅與豬肉乾' },
+        { name: '澳門威尼斯人', time: '19:30', duration: '2 小時', cost: 1200, category: 'shopping', note: '大運河購物中心室內夜景與貢多拉船體驗' },
+        { name: '黃枝記粥麵', time: '12:30', duration: '1 小時', cost: 450, category: 'food', note: '招牌鮮蝦雲吞麵與蝦子撈麵' },
+        { name: '倫敦人與巴黎人夜景', time: '21:00', duration: '1 小時', cost: 0, category: 'attraction', note: '晚間燈光秀超好拍，免費欣賞歐風建築群' }
+      ],
+      '京都': [
+        { name: '清水寺與二三年坂', time: '08:30', duration: '2.5 小時', cost: 200, category: 'attraction', note: '清晨光線最美，沿路可逛抹茶甜點與伴手禮' },
+        { name: '伏見稻荷大社', time: '11:00', duration: '2 小時', cost: 0, category: 'attraction', note: '千本鳥居經典打卡點，可搭 JR 奈良線直達' },
+        { name: '錦市場', time: '13:00', duration: '1.5 小時', cost: 800, category: 'food', note: '京都的廚房，推薦玉子燒、豆乳甜甜圈' },
+        { name: '嵐山竹林與渡月橋', time: '15:30', duration: '2.5 小時', cost: 500, category: 'attraction', note: '建議搭配嵐電或嵯峨野小火車' },
+        { name: '河原町商圈', time: '18:30', duration: '2 小時', cost: 2000, category: 'shopping', note: '百貨與藥妝集中，晚餐選擇極多' }
+      ],
+      '大阪': [
+        { name: '大阪城公園與天守閣', time: '09:30', duration: '2 小時', cost: 300, category: 'attraction', note: '可搭乘御座船遊護城河，春櫻秋楓最美' },
+        { name: '黑門市場', time: '12:00', duration: '1.5 小時', cost: 900, category: 'food', note: '現烤和牛、海鮮干貝與草莓大福' },
+        { name: '道頓堀與固力果跑跑人', time: '17:30', duration: '2 小時', cost: 1000, category: 'food', note: '章魚燒、大阪燒與拉麵一級戰區' },
+        { name: '心齋橋筋商店街', time: '19:00', duration: '2 小時', cost: 2500, category: 'shopping', note: '藥妝、服飾與伴手禮一站購足' },
+        { name: '梅田藍天大廈展望台', time: '20:30', duration: '1.5 小時', cost: 450, category: 'attraction', note: '360 度空中庭園夜景，大阪市區盡收眼底' }
+      ],
+      '香港': [
+        { name: '維多利亞港與星光大道', time: '19:00', duration: '1.5 小時', cost: 0, category: 'attraction', note: '晚上 8 點可免費欣賞幻彩詠香江燈光秀' },
+        { name: '太平山頂纜車', time: '17:00', duration: '2 小時', cost: 650, category: 'attraction', note: '建議傍晚搭乘，一次看日落與百萬夜景' },
+        { name: '澳洲牛奶公司', time: '09:00', duration: '1 小時', cost: 350, category: 'food', note: '招牌炒蛋多士與蛋白燉鮮奶' },
+        { name: '尖沙咀海港城', time: '15:00', duration: '2 小時', cost: 2000, category: 'shopping', note: '香港最大購物中心之一，海景露台免費拍' }
+      ]
+    };
+
+    const DEFAULT_TRIPS = [
+      {
+        id: 'trip-macau',
+        destination: '澳門',
+        daysCount: 3,
+        budget: null,
+        style: '美食輕旅行',
+        gradient: 'from-teal-500 to-emerald-600',
+        days: [
+          [
+            { id: 's1', name: '議事亭前地', time: '10:30', duration: '1 小時', cost: null, category: 'attraction', note: '抵達市區寄放行李後散步' },
+            { id: 's2', name: '大三巴牌坊', time: '11:30', duration: '1 小時', cost: null, category: 'attraction', note: '經典地標與戀愛巷拍照' },
+            { id: 's3', name: '黃枝記粥麵', time: '12:45', duration: '1 小時', cost: 450, category: 'food', note: '招牌雲吞麵' }
+          ],
+          [
+            { id: 's4', name: '官也街', time: '11:00', duration: '1.5 小時', cost: 800, category: 'shopping', note: '買伴手禮、吃水蟹粥' },
+            { id: 's5', name: '澳門威尼斯人', time: '15:00', duration: '2 小時', cost: null, category: 'shopping', note: '搭免費接駁車前往' }
+          ],
+          [
+            { id: 's6', name: '安德魯餅店（路環總店）', time: '10:30', duration: '45 分鐘', cost: 300, category: 'food', note: '回程前必吃現烤蛋塔' }
+          ]
+        ],
+        flights: [
+          { id: 'f1', type: '去程', date: '2026-12-30', flightNo: 'JX205', from: 'TPE T1', to: 'MFM', depTime: '08:00', arrTime: '09:50', note: '範例航班，可刪除或新增實際班機' }
+        ],
+        hotels: [],
+        memos: [
+          { id: 'm1', text: '帶轉接頭與行動電源', done: false },
+          { id: 'm2', text: '確認網卡 / eSIM 已安裝', done: false }
+        ],
+        memoPhotos: []
+      },
+      {
+        id: 'trip-kyoto',
+        destination: '京都',
+        daysCount: 5,
+        budget: 38000,
+        style: '經典必去踩點',
+        gradient: 'from-rose-500 to-orange-500',
+        days: [
+          [
+            { id: 'k1', name: '伏見稻荷大社', time: '09:30', duration: '2 小時', cost: 0, category: 'attraction', note: '千本鳥居健行拍照' },
+            { id: 'k2', name: '錦市場', time: '12:30', duration: '1.5 小時', cost: 800, category: 'food', note: '午餐小吃巡禮' }
+          ],
+          [
+            { id: 'k3', name: '清水寺與二三年坂', time: '08:30', duration: '2.5 小時', cost: 200, category: 'attraction', note: '建議早起避開團客' }
+          ],
+          [], [], []
+        ],
+        flights: [],
+        hotels: [],
+        memos: [
+          { id: 'km1', text: '出發前完成線上填寫並截圖 QR Code', done: false }
+        ],
+        memoPhotos: []
+      },
+      {
+        id: 'trip-osaka',
+        destination: '大阪',
+        daysCount: 4,
+        budget: null,
+        style: '購物與打卡',
+        gradient: 'from-indigo-500 to-blue-600',
+        days: [
+          [
+            { id: 'o1', name: '黑門市場', time: '11:30', duration: '1.5 小時', cost: 900, category: 'food', note: '海鮮早午餐' },
+            { id: 'o2', name: '道頓堀與固力果跑跑人', time: '18:00', duration: '2 小時', cost: 1000, category: 'food', note: '晚餐與夜景打卡' }
+          ],
+          [], [], []
+        ],
+        flights: [],
+        hotels: [],
+        memos: [],
+        memoPhotos: []
+      },
+      {
+        id: 'trip-hk',
+        destination: '香港',
+        daysCount: 3,
+        budget: null,
+        style: '美食輕旅行',
+        gradient: 'from-amber-500 to-pink-500',
+        days: [
+          [
+            { id: 'h1', name: '澳洲牛奶公司', time: '09:00', duration: '1 小時', cost: 350, category: 'food', note: '必吃炒蛋多士' },
+            { id: 'h2', name: '維多利亞港與星光大道', time: '19:30', duration: '1.5 小時', cost: 0, category: 'attraction', note: '20:00 幻彩詠香江' }
+          ],
+          [], []
+        ],
+        flights: [],
+        hotels: [],
+        memos: [],
+        memoPhotos: []
+      }
+    ];
+
+    const CATEGORY_META = {
+      attraction: { label: '景點', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+      food: { label: '美食', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+      shopping: { label: '購物', cls: 'bg-purple-50 text-purple-700 border-purple-200' }
+    };
+
+    const GRADIENTS = [
+      'from-teal-500 to-emerald-600',
+      'from-sky-500 to-indigo-600',
+      'from-rose-500 to-orange-500',
+      'from-amber-500 to-pink-500',
+      'from-violet-500 to-fuchsia-600'
+    ];
+
+    let trips = loadTrips();
+    let currentTripId = null;
+    let currentDayIdx = 0;
+    let currentSection = 'flightHotel';
+    let currentFilter = 'all';
+    let extraSuggestions = {};
+
+    function normalizeTrip(t) {
+      t.flights = t.flights || [];
+      t.hotels = t.hotels || [];
+      t.memos = t.memos || [];
+      t.memoPhotos = t.memoPhotos || t.vjwImages || [];
+      t.days = (t.days || []).map(day => day.map(s => ({
+        ...s,
+        duration: s.duration || '1 小時'
+      })));
+      return t;
+    }
+
+    function loadTrips() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('tripflow_ai_trips_v2')
+          || localStorage.getItem('tripflow_ai_trips_v1');
+        if (raw) return JSON.parse(raw).map(normalizeTrip);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_TRIPS));
+    }
+
+    function saveTrips() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+      } catch (e) {
+        showToast('儲存空間已滿，建議刪除部分舊圖片');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    function getCurrentTrip() {
+      return trips.find(t => t.id === currentTripId);
+    }
+
+    function showDashboard() {
+      currentTripId = null;
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('plannerView').classList.add('hidden');
+      document.getElementById('backHomeBtn').classList.add('hidden');
+      renderDashboard();
+    }
+
+    function openTrip(id) {
+      currentTripId = id;
+      currentDayIdx = 0;
+      currentSection = 'flightHotel';
+      currentFilter = 'all';
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('plannerView').classList.remove('hidden');
+      document.getElementById('backHomeBtn').classList.remove('hidden');
+      updateSectionTabs();
+      updateFilterButtons();
+      switchSection('flightHotel');
+    }
+
+    function switchSection(sec) {
+      currentSection = sec;
+      updateSectionTabs();
+      document.getElementById('sectionItinerary').classList.toggle('hidden', sec !== 'itinerary');
+      document.getElementById('sectionFlightHotel').classList.toggle('hidden', sec !== 'flightHotel');
+      document.getElementById('sectionMemo').classList.toggle('hidden', sec !== 'memo');
+      renderPlanner();
+    }
+
+    function updateSectionTabs() {
+      document.querySelectorAll('.sec-tab').forEach(btn => {
+        const active = btn.dataset.section === currentSection;
+        btn.className = active
+          ? 'sec-tab shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition bg-teal-600 text-white shadow-sm'
+          : 'sec-tab shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+      });
+    }
+
+    function renderDashboard() {
+      const grid = document.getElementById('tripCardsGrid');
+      grid.innerHTML = trips.map(trip => {
+        const totalStops = trip.days.reduce((sum, d) => sum + d.length, 0);
+        const totalCost = trip.days.reduce((sum, d) => sum + d.reduce((s, x) => s + Number(x.cost || 0), 0), 0);
+        const hasBudget = trip.budget !== null && trip.budget !== undefined && trip.budget > 0;
+        return `
+          <div onclick="openTrip('${trip.id}')" class="group cursor-pointer bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div class="h-28 bg-gradient-to-br ${trip.gradient} p-4 flex flex-col justify-between text-white">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full">${escapeHtml(trip.style)}</span>
+                <span class="text-xs font-medium opacity-90">${trip.daysCount} 天 ${Math.max(0, trip.daysCount - 1)} 夜</span>
+              </div>
+              <h3 class="text-2xl font-bold tracking-tight">${escapeHtml(trip.destination)}</h3>
+            </div>
+            <div class="p-4 space-y-2">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>已排景點</span>
+                <span class="font-semibold text-slate-800">${totalStops} 個</span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>航班 / 住宿</span>
+                <span class="font-semibold text-slate-800">${(trip.flights||[]).length} / ${(trip.hotels||[]).length} 筆</span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>${hasBudget ? '預算進度' : '備忘錄'}</span>
+                <span class="font-semibold ${hasBudget && totalCost > trip.budget ? 'text-rose-600' : 'text-teal-700'}">
+                  ${hasBudget ? `NT$ ${totalCost.toLocaleString()} / ${Number(trip.budget).toLocaleString()}` : `${(trip.memos||[]).length} 則`}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlanner() {
+      const trip = getCurrentTrip();
+      if (!trip) return showDashboard();
+
+      document.getElementById('plannerBadge').textContent = trip.style;
+      document.getElementById('plannerDaysText').textContent = `${trip.daysCount} 天 ${Math.max(0, trip.daysCount - 1)} 夜`;
+      document.getElementById('plannerTitle').textContent = `${trip.destination} 自由行`;
+
+      const hasBudget = trip.budget !== null && trip.budget !== undefined && trip.budget > 0;
+      const budgetSection = document.getElementById('budgetBarSection');
+      if (hasBudget) {
+        budgetSection.classList.remove('hidden');
+        const totalCost = trip.days.reduce((sum, d) => sum + d.reduce((s, x) => s + Number(x.cost || 0), 0), 0);
+        const pct = Math.min(100, Math.round((totalCost / Math.max(1, trip.budget)) * 100));
+        document.getElementById('budgetSummaryText').textContent = `NT$ ${totalCost.toLocaleString()} / NT$ ${Number(trip.budget).toLocaleString()} (${pct}%)`;
+        const bar = document.getElementById('budgetProgressBar');
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full rounded-full transition-all duration-300 ${totalCost > trip.budget ? 'bg-rose-500' : 'bg-teal-500'}`;
+      } else {
+        budgetSection.classList.add('hidden');
+      }
+
+      if (currentSection === 'itinerary') {
+        renderItinerary(trip);
+      } else if (currentSection === 'flightHotel') {
+        renderFlights(trip);
+        renderHotels(trip);
+      } else if (currentSection === 'memo') {
+        renderMemos(trip);
+        renderMemoPhotos(trip);
+      }
+    }
+
+    function renderItinerary(trip) {
+      const tabsEl = document.getElementById('dayTabs');
+      tabsEl.innerHTML = trip.days.map((_, i) => `
+        <button onclick="switchDay(${i})" class="shrink-0 px-3.5 py-2 text-sm font-semibold rounded-t-lg border-b-2 transition ${i === currentDayIdx ? 'border-teal-600 text-teal-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-800'}">
+          Day ${i + 1}
+        </button>
+      `).join('');
+
+      const dayItems = (trip.days[currentDayIdx] || []).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      const dayCost = dayItems.reduce((s, x) => s + Number(x.cost || 0), 0);
+      document.getElementById('currentDayHeading').textContent = `第 ${currentDayIdx + 1} 天行程（${dayItems.length} 個點）`;
+      document.getElementById('currentDayCost').textContent = dayCost > 0 ? `當日預估 NT$ ${dayCost.toLocaleString()}` : '未設定花費';
+
+      const listEl = document.getElementById('timelineList');
+      if (dayItems.length === 0) {
+        listEl.innerHTML = `
+          <div class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center">
+            <p class="text-sm font-medium text-slate-500">這一天目前還是空的</p>
+            <p class="text-xs text-slate-400 mt-1">可以從右側「AI 景點與美食建議」直接點擊加入，或按「＋ 手動新增」。</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = dayItems.map((item, idx) => {
+          const meta = CATEGORY_META[item.category] || CATEGORY_META.attraction;
+          const costBadge = (item.cost !== null && item.cost !== undefined && item.cost !== '')
+            ? `<span class="text-xs text-slate-500">NT$ ${Number(item.cost).toLocaleString()}</span>`
+            : '';
+          return `
+            <div class="flex gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 transition">
+              <div class="shrink-0 w-16 text-center pt-0.5">
+                <div class="text-xs font-bold text-teal-700 bg-teal-50 rounded-md py-1">${escapeHtml(item.time)}</div>
+                <div class="text-[10px] text-slate-500 mt-1 font-medium">⏱ ${escapeHtml(item.duration || '1 小時')}</div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(item.name)}</h4>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${meta.cls}">${meta.label}</span>
+                      ${costBadge}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0 no-print">
+                    <button onclick="openEditStopModal(${idx})" class="p-1 text-xs text-slate-600 rounded hover:bg-slate-100" title="編輯">✎</button>
+                    <button onclick="removeStop(${idx})" class="p-1 text-xs text-rose-500 rounded hover:bg-rose-50" title="刪除">✕</button>
+                  </div>
+                </div>
+                ${item.note ? `<p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(item.note)}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderSuggestions();
+    }
+
+    function renderFlights(trip) {
+      const el = document.getElementById('flightList');
+      if (!trip.flights.length) {
+        el.innerHTML = `<div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">尚未新增航班資訊，點右上角「＋ 新增航班」建立。</div>`;
+        return;
+      }
+      el.innerHTML = trip.flights.map((f, idx) => {
+        const q = encodeURIComponent(`${f.flightNo} ${f.date} flight status`);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">${escapeHtml(f.type)}</span>
+                <span class="font-bold text-slate-900 font-mono">${escapeHtml(f.flightNo)}</span>
+                <span class="text-xs text-slate-500">${escapeHtml(f.date)}</span>
+              </div>
+              <button onclick="removeFlight(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded">✕</button>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2.5">
+              <div>
+                <div class="text-xs text-slate-400">${escapeHtml(f.from || '出發地')}</div>
+                <div class="text-lg font-bold text-slate-900">${escapeHtml(f.depTime)}</div>
+              </div>
+              <div class="text-slate-300 text-sm">──── ✈ ────</div>
+              <div class="text-right">
+                <div class="text-xs text-slate-400">${escapeHtml(f.to || '目的地')}</div>
+                <div class="text-lg font-bold text-teal-700">${escapeHtml(f.arrTime)}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between mt-2.5 gap-2">
+              <p class="text-xs text-slate-500 truncate">${escapeHtml(f.note || '')}</p>
+              <a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener" class="shrink-0 text-[11px] font-semibold text-teal-700 hover:underline">
+                🔍 查最新動態
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHotels(trip) {
+      const el = document.getElementById('hotelList');
+      if (!trip.hotels.length) {
+        el.innerHTML = `<div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">尚未新增住宿資訊，點右上角「＋ 新增住宿」建立。</div>`;
+        return;
+      }
+      el.innerHTML = trip.hotels.map((h, idx) => {
+        const mapQ = encodeURIComponent(`${h.name} ${trip.destination}`);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(h.name)}</h4>
+                <p class="text-xs text-teal-700 font-medium mt-0.5">${escapeHtml(h.checkIn)} ～ ${escapeHtml(h.checkOut)}</p>
+              </div>
+              <button onclick="removeHotel(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded">✕</button>
+            </div>
+            ${h.address ? `<p class="text-xs text-slate-600 mt-2">📍 ${escapeHtml(h.address)}</p>` : ''}
+            ${h.ref ? `<p class="text-xs text-slate-500 mt-1">🧾 訂房：${escapeHtml(h.ref)}</p>` : ''}
+            ${h.note ? `<p class="text-xs text-slate-500 mt-1">💡 ${escapeHtml(h.note)}</p>` : ''}
+            <div class="mt-2.5 pt-2 border-t border-slate-200 flex justify-end">
+              <a href="https://www.google.com/maps/search/?api=1&query=${mapQ}" target="_blank" rel="noopener" class="text-xs font-semibold text-teal-700 hover:underline">
+                📍 開啟 Google 地圖導航
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMemos(trip) {
+      const el = document.getElementById('memoList');
+      if (!trip.memos.length) {
+        el.innerHTML = `<div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">目前沒有備忘事項，在上方輸入後即可新增。</div>`;
+        return;
+      }
+      el.innerHTML = trip.memos.map((m, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 ${m.done ? 'bg-slate-50' : 'bg-white'}">
+          <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+            <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMemo(${idx})" class="w-4 h-4 accent-teal-600 rounded">
+            <span class="text-sm ${m.done ? 'line-through text-slate-400' : 'text-slate-800'} break-words">${escapeHtml(m.text)}</span>
+          </label>
+          <button onclick="removeMemo(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderMemoPhotos(trip) {
+      const el = document.getElementById('memoPhotoGrid');
+      if (!trip.memoPhotos.length) {
+        el.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 border-2 border-dashed border-slate-200 rounded-xl p-8 text-center text-xs text-slate-400">尚未上傳圖片，點右上角「＋ 上傳圖片」即可新增。</div>`;
+        return;
+      }
+      el.innerHTML = trip.memoPhotos.map((img, idx) => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+          <div onclick="openLightbox(${idx})" class="cursor-pointer bg-white p-2 h-48 flex items-center justify-center overflow-hidden">
+            <img src="${img.dataUrl}" alt="${escapeHtml(img.label || '圖片附件')}" class="max-h-full max-w-full object-contain hover:scale-105 transition">
+          </div>
+          <div class="p-3 flex items-center justify-between gap-2 border-t border-slate-200">
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(img.label || '未命名圖片')}</span>
+            <button onclick="removePhoto(${idx})" class="shrink-0 text-xs text-rose-600 hover:underline">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getDestinationSuggestions(dest) {
+      const base = DEFAULT_SUGGESTIONS[dest] || [
+        { name: `${dest} 經典市區地標`, time: '09:30', duration: '1.5 小時', cost: 200, category: 'attraction', note: '建議早點出發，避開尖峰人潮' },
+        { name: `${dest} 在地人氣美食街`, time: '12:30', duration: '1.5 小時', cost: 500, category: 'food', note: '品嚐當地必吃小吃與特色料理' },
+        { name: `${dest} 歷史文化老街`, time: '15:00', duration: '1.5 小時', cost: 0, category: 'attraction', note: '散步拍照、感受當地建築風情' },
+        { name: `${dest} 熱門購物商圈`, time: '17:30', duration: '2 小時', cost: 1200, category: 'shopping', note: '購買伴手禮與特色商品' }
+      ];
+      const extra = extraSuggestions[dest] || [];
+      const seen = new Set();
+      return [...extra, ...base].filter(item => {
+        const key = String(item.name || '').trim().toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function renderSuggestions() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      const existingNames = new Set(trip.days.flat().map(x => String(x.name || '').trim().toLowerCase()));
+      const all = getDestinationSuggestions(trip.destination).filter(s => !existingNames.has(String(s.name || '').trim().toLowerCase()));
+      const filtered = currentFilter === 'all' ? all : all.filter(s => s.category === currentFilter);
+
+      const listEl = document.getElementById('suggestionList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">此分類的推薦景點都已經加入行程囉！</p>`;
+      } else {
+        listEl.innerHTML = filtered.map(s => {
+          const meta = CATEGORY_META[s.category] || CATEGORY_META.attraction;
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-teal-300 transition flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${meta.cls}">${meta.label}</span>
+                  <h4 class="font-bold text-slate-800 text-sm truncate">${escapeHtml(s.name)}</h4>
+                </div>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(s.note)}</p>
+                <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(s.time)} · 停留 ${escapeHtml(s.duration || '1 小時')}</div>
+              </div>
+              <button onclick='addSuggestionToDay(${JSON.stringify(s).replace(/&/g, '&amp;').replace(/'/g, "&#39;")})' class="shrink-0 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-600 hover:text-white border border-teal-200 px-2.5 py-1.5 rounded-lg transition">
+                ＋ 加入
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const aiBtn = document.getElementById('aiMoreBtn');
+      if (aiBtn) {
+        aiBtn.disabled = false;
+        aiBtn.innerHTML = '<span>🤖</span> 請 AI 推薦更多新景點';
+      }
+      document.getElementById('aiStatusNote').textContent = 'AI 推薦會自動排除已有景點';
+    }
+
+    function switchDay(idx) { currentDayIdx = idx; renderPlanner(); }
+
+    function setSuggestionFilter(filter) {
+      currentFilter = filter;
+      updateFilterButtons();
+      renderSuggestions();
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === currentFilter;
+        btn.className = active
+          ? 'filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-slate-900 text-white'
+          : 'filter-btn text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200';
+      });
+    }
+
+    function addSuggestionToDay(s) {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      trip.days[currentDayIdx].push({
+        id: 'stop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: s.name,
+        time: s.time || '14:00',
+        duration: s.duration || '1 小時',
+        cost: (s.cost !== undefined && s.cost !== null) ? Number(s.cost) : null,
+        category: s.category || 'attraction',
+        note: s.note || ''
+      });
+      saveTrips();
+      renderPlanner();
+      showToast(`已將「${s.name}」加入 Day ${currentDayIdx + 1}`);
+    }
+
+    function autoFillCurrentDay() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      const pool = getDestinationSuggestions(trip.destination);
+      const existingNames = new Set(trip.days[currentDayIdx].map(x => x.name));
+      const candidates = pool.filter(s => !existingNames.has(s.name)).slice(0, 3);
+      if (candidates.length === 0) {
+        showToast('目前推薦景點都已經加入囉！');
+        return;
+      }
+      candidates.forEach(s => {
+        trip.days[currentDayIdx].push({
+          id: 'stop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...s,
+          duration: s.duration || '1 小時'
+        });
+      });
+      saveTrips();
+      renderPlanner();
+      showToast(`已自動幫你排入 ${candidates.length} 個推薦行程！`);
+    }
+
+    function removeStop(idx) {
+      const trip = getCurrentTrip();
+      trip.days[currentDayIdx].splice(idx, 1);
+      saveTrips();
+      renderPlanner();
+    }
+
+    function openAddStopModal() {
+      document.getElementById('stopModalTitle').textContent = '新增行程項目';
+      document.getElementById('editStopIdx').value = '-1';
+      document.getElementById('stopName').value = '';
+      document.getElementById('stopTime').value = '14:00';
+      document.getElementById('stopDuration').value = '1.5 小時';
+      document.getElementById('stopCategory').value = 'attraction';
+      document.getElementById('stopCost').value = '';
+      document.getElementById('stopNote').value = '';
+      document.getElementById('addStopModal').classList.remove('hidden');
+    }
+
+    function openEditStopModal(idx) {
+      const trip = getCurrentTrip();
+      const item = trip.days[currentDayIdx][idx];
+      if (!item) return;
+      document.getElementById('stopModalTitle').textContent = '編輯行程項目';
+      document.getElementById('editStopIdx').value = String(idx);
+      document.getElementById('stopName').value = item.name || '';
+      document.getElementById('stopTime').value = item.time || '';
+      document.getElementById('stopDuration').value = item.duration || '';
+      document.getElementById('stopCategory').value = item.category || 'attraction';
+      document.getElementById('stopCost').value = (item.cost !== null && item.cost !== undefined) ? item.cost : '';
+      document.getElementById('stopNote').value = item.note || '';
+      document.getElementById('addStopModal').classList.remove('hidden');
+    }
+
+    function handleSaveStop(e) {
+      e.preventDefault();
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      const editIdx = Number(document.getElementById('editStopIdx').value);
+      const rawCost = document.getElementById('stopCost').value.trim();
+      const payload = {
+        id: editIdx >= 0 ? trip.days[currentDayIdx][editIdx].id : 'stop-' + Date.now(),
+        name: document.getElementById('stopName').value.trim(),
+        time: document.getElementById('stopTime').value.trim(),
+        duration: document.getElementById('stopDuration').value.trim(),
+        category: document.getElementById('stopCategory').value,
+        cost: rawCost === '' ? null : Number(rawCost),
+        note: document.getElementById('stopNote').value.trim()
+      };
+      if (editIdx >= 0) {
+        trip.days[currentDayIdx][editIdx] = payload;
+        showToast('已更新行程內容');
+      } else {
+        trip.days[currentDayIdx].push(payload);
+        showToast('已新增行程項目');
+      }
+      saveTrips();
+      closeModal('addStopModal');
+      renderPlanner();
+    }
+
+    function lookupFlight() {
+      const code = document.getElementById('flightNo').value.trim().toUpperCase();
+      if (!code) { showToast('請先輸入班機編號'); return; }
+      const info = FLIGHT_DB[code];
+      if (info) {
+        document.getElementById('flightFrom').value = info.from;
+        document.getElementById('flightTo').value = info.to;
+        document.getElementById('flightDepTime').value = info.dep;
+        document.getElementById('flightArrTime').value = info.arr;
+        if (!document.getElementById('flightNote').value) {
+          document.getElementById('flightNote').value = info.note;
+        }
+        showToast(`已帶入 ${code} 常見時刻（請以航空公司最新公告為準）`);
+      } else {
+        showToast('內建資料庫暫無此班機，請點左下「Google 查此班機時刻」確認');
+      }
+    }
+
+    function openGoogleFlightSearch() {
+      const code = document.getElementById('flightNo').value.trim().toUpperCase();
+      const date = document.getElementById('flightDate').value;
+      if (!code) { showToast('請先輸入班機編號'); return; }
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(code + ' ' + date + ' 航班時間')}`, '_blank');
+    }
+
+    function handleAddFlight(e) {
+      e.preventDefault();
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      trip.flights.push({
+        id: 'f-' + Date.now(),
+        type: document.getElementById('flightType').value,
+        date: document.getElementById('flightDate').value,
+        flightNo: document.getElementById('flightNo').value.trim().toUpperCase(),
+        from: document.getElementById('flightFrom').value.trim(),
+        to: document.getElementById('flightTo').value.trim(),
+        depTime: document.getElementById('flightDepTime').value,
+        arrTime: document.getElementById('flightArrTime').value,
+        note: document.getElementById('flightNote').value.trim()
+      });
+      saveTrips();
+      closeModal('flightModal');
+      e.target.reset();
+      renderFlights(trip);
+      showToast('已新增航班資訊');
+    }
+
+    function removeFlight(idx) {
+      const trip = getCurrentTrip();
+      trip.flights.splice(idx, 1);
+      saveTrips();
+      renderFlights(trip);
+    }
+
+    function handleAddHotel(e) {
+      e.preventDefault();
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      trip.hotels.push({
+        id: 'h-' + Date.now(),
+        name: document.getElementById('hotelName').value.trim(),
+        checkIn: document.getElementById('hotelCheckIn').value,
+        checkOut: document.getElementById('hotelCheckOut').value,
+        address: document.getElementById('hotelAddress').value.trim(),
+        ref: document.getElementById('hotelRef').value.trim(),
+        note: document.getElementById('hotelNote').value.trim()
+      });
+      saveTrips();
+      closeModal('hotelModal');
+      e.target.reset();
+      renderHotels(trip);
+      showToast('已新增住宿資訊');
+    }
+
+    function removeHotel(idx) {
+      const trip = getCurrentTrip();
+      trip.hotels.splice(idx, 1);
+      saveTrips();
+      renderHotels(trip);
+    }
+
+    function handleAddMemo(e) {
+      e.preventDefault();
+      const trip = getCurrentTrip();
+      const input = document.getElementById('memoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      trip.memos.unshift({ id: 'm-' + Date.now(), text, done: false });
+      input.value = '';
+      saveTrips();
+      renderMemos(trip);
+    }
+
+    function toggleMemo(idx) {
+      const trip = getCurrentTrip();
+      trip.memos[idx].done = !trip.memos[idx].done;
+      saveTrips();
+      renderMemos(trip);
+    }
+
+    function removeMemo(idx) {
+      const trip = getCurrentTrip();
+      trip.memos.splice(idx, 1);
+      saveTrips();
+      renderMemos(trip);
+    }
+
+    function handleAddPhoto(e) {
+      e.preventDefault();
+      const trip = getCurrentTrip();
+      const label = document.getElementById('photoLabel').value.trim();
+      const file = document.getElementById('photoFile').files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_W = 900;
+          const scale = img.width > MAX_W ? MAX_W / img.width : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          trip.memoPhotos.push({ id: 'p-' + Date.now(), label, dataUrl });
+          saveTrips();
+          closeModal('photoModal');
+          e.target.reset();
+          renderMemoPhotos(trip);
+          showToast('圖片已儲存至備忘錄');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto(idx) {
+      const trip = getCurrentTrip();
+      trip.memoPhotos.splice(idx, 1);
+      saveTrips();
+      renderMemoPhotos(trip);
+    }
+
+    function openLightbox(idx) {
+      const trip = getCurrentTrip();
+      const item = trip.memoPhotos[idx];
+      if (!item) return;
+      document.getElementById('lightboxCaption').textContent = item.label || '圖片附件';
+      document.getElementById('lightboxImg').src = item.dataUrl;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    async function fetchMoreAISuggestions() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+            const btn = document.getElementById('aiMoreBtn');
+      btn.disabled = true;
+      btn.textContent = 'AI 思考推薦中...';
+
+      const existingInTrip = trip.days.flat().map(x => String(x.name || '').trim());
+      const existingInPool = getDestinationSuggestions(trip.destination).map(x => String(x.name || '').trim());
+      const excludeList = Array.from(new Set([...existingInTrip, ...existingInPool]));
+      const excludeSet = new Set(excludeList.map(n => n.toLowerCase()));
+
+      try {
+        const res = await fetch('/api/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ destination: trip.destination, style: trip.style, exclude: excludeList })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.error || 'AI 服務連線失敗');
+          return;
+        }
+        const parsed = data.items;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const uniqueNew = parsed.filter(item => {
+            const key = String(item.name || '').trim().toLowerCase();
+            if (!key || excludeSet.has(key)) return false;
+            excludeSet.add(key);
+            return true;
+          });
+          if (uniqueNew.length > 0) {
+            extraSuggestions[trip.destination] = [...uniqueNew, ...(extraSuggestions[trip.destination] || [])];
+            renderSuggestions();
+            showToast(`AI 已為你推薦 ${uniqueNew.length} 個全新地點！`);
+          } else {
+            showToast('AI 回傳的地點與現有清單重複，請再試一次');
+          }
+        } else {
+          showToast('AI 沒有回傳有效推薦，請稍後再試');
+        }
+      } catch (err) {
+        showToast('無法連線到伺服器，請稍後再試');
+      } finally {
+        renderSuggestions();
+      }
+    }
+
+    function openNewTripModal() { document.getElementById('newTripModal').classList.remove('hidden'); }
+    function openFlightModal() { document.getElementById('flightModal').classList.remove('hidden'); }
+    function openHotelModal() { document.getElementById('hotelModal').classList.remove('hidden'); }
+    function openPhotoModal() { document.getElementById('photoModal').classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function handleCreateTrip(e) {
+      e.preventDefault();
+      const destination = document.getElementById('newTripDest').value.trim();
+      const daysCount = Math.max(1, Math.min(14, Number(document.getElementById('newTripDays').value)));
+      const rawBudget = document.getElementById('newTripBudget').value.trim();
+      const style = document.getElementById('newTripStyle').value;
+      const newTrip = {
+        id: 'trip-' + Date.now(),
+        destination,
+        daysCount,
+        budget: rawBudget === '' ? null : Number(rawBudget),
+        style,
+        gradient: GRADIENTS[trips.length % GRADIENTS.length],
+        days: Array.from({ length: daysCount }, () => []),
+        flights: [],
+        hotels: [],
+        memos: [],
+        memoPhotos: []
+      };
+      trips.unshift(newTrip);
+      saveTrips();
+      closeModal('newTripModal');
+      e.target.reset();
+      openTrip(newTrip.id);
+      showToast(`已建立「${destination}」${daysCount} 天行程！`);
+    }
+
+    function deleteCurrentTrip() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      if (!confirm(`確定要刪除「${trip.destination}」這趟旅程嗎？`)) return;
+      trips = trips.filter(t => t.id !== currentTripId);
+      saveTrips();
+      showDashboard();
+      showToast('已刪除旅程');
+    }
+
+    function copyItinerary() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      let text = `【${trip.destination} ${trip.daysCount}天旅遊行程｜${trip.style}】\n`;
+      if (trip.flights.length) {
+        text += `\n✈️ 航班資訊：\n`;
+        trip.flights.forEach(f => {
+          text += `- ${f.type} ${f.flightNo} (${f.date}) ${f.from} ${f.depTime} → ${f.to} ${f.arrTime}\n`;
+        });
+      }
+      if (trip.hotels.length) {
+        text += `\n🏨 住宿資訊：\n`;
+        trip.hotels.forEach(h => {
+          text += `- ${h.name} (${h.checkIn} ~ ${h.checkOut}) ${h.address || ''}\n`;
+        });
+      }
+      trip.days.forEach((day, i) => {
+        text += `\n--- Day ${i + 1} ---\n`;
+        if (!day.length) text += `（尚未安排）\n`;
+        day.forEach(item => {
+          text += `${item.time} (${item.duration || '1 小時'}) ${item.name}${item.note ? ' - ' + item.note : ''}\n`;
+        });
+      });
+      navigator.clipboard.writeText(text).then(() => showToast('完整行程已複製到剪貼簿！'));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>
