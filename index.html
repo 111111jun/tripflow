@@ -1163,35 +1163,21 @@
       renderPlanner();
     }
 
-    async function lookupFlight() {
-      const code = document.getElementById('flightNo').value.replace(/\s/g, '').toUpperCase();
-      const date = document.getElementById('flightDate').value;
-      if (!code || !date) { showToast('請先輸入日期和班機編號'); return; }
-      const fill = info => {
+    function lookupFlight() {
+      const code = document.getElementById('flightNo').value.trim().toUpperCase();
+      if (!code) { showToast('請先輸入班機編號'); return; }
+      const info = FLIGHT_DB[code];
+      if (info) {
         document.getElementById('flightFrom').value = info.from;
         document.getElementById('flightTo').value = info.to;
         document.getElementById('flightDepTime').value = info.dep;
         document.getElementById('flightArrTime').value = info.arr;
-        const note = document.getElementById('flightNote');
-        if (!note.value) note.value = info.note;
-      };
-      showToast('查詢中...');
-      let error = '無法連線到伺服器';
-      try {
-        const res = await fetch(`/api/flight?no=${encodeURIComponent(code)}&date=${date}`);
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          fill(data);
-          showToast(`已帶入 ${code} 表定時刻，請向航空公司確認`);
-          return;
+        if (!document.getElementById('flightNote').value) {
+          document.getElementById('flightNote').value = info.note;
         }
-        error = data.error || error;
-      } catch (e) {}
-      if (FLIGHT_DB[code]) {
-        fill(FLIGHT_DB[code]);
-        showToast(`${error}；改帶入內建常見時刻（未依日期）`);
+        showToast(`已帶入 ${code} 常見時刻（請以航空公司最新公告為準）`);
       } else {
-        showToast(`${error}，請手動輸入或用 Google 查詢`);
+        showToast('內建資料庫暫無此班機，請點左下「Google 查此班機時刻」確認');
       }
     }
 
