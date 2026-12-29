@@ -375,11 +375,11 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">班機編號 <span class="text-rose-500">*</span></label>
           <div class="flex gap-2">
             <input id="flightNo" type="text" required placeholder="例如：JX205、BR132、IT736" class="flex-1 uppercase border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none font-mono">
-            <button type="button" onclick="lookupFlight()" class="shrink-0 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition">
-              自動帶入
+            <button type="button" onclick="openGoogleFlightSearch()" class="shrink-0 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition">
+              🔍 Google 查此班機時刻
             </button>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">若內建資料庫查無此班機，可點擊下方按鈕到 Google 確認最新起降時間。</p>
+          <p class="text-[11px] text-slate-400 mt-1">到 Google 查詢班機日期、時間與航廈後，填入下方欄位。</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -406,9 +406,6 @@
           <input id="flightNote" type="text" placeholder="例如：手提 7kg + 託運 20kg" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
         </div>
         <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="openGoogleFlightSearch()" class="text-xs font-medium text-teal-700 hover:underline">
-            🔍 Google 查此班機時刻
-          </button>
           <div class="flex gap-2">
             <button type="button" onclick="closeModal('flightModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
             <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">儲存航班</button>
@@ -514,20 +511,6 @@
     const STORAGE_KEY = 'tripflow_ai_trips_v3';
     localStorage.removeItem('tripflow_gemini_api_key'); // 清掉舊版留下的金鑰
 
-    const FLIGHT_DB = {
-      'JX205': { from: 'TPE T1', to: 'MFM', dep: '08:00', arr: '09:50', note: '星宇航空（桃園→澳門）' },
-      'JX206': { from: 'MFM', to: 'TPE T1', dep: '10:55', arr: '12:40', note: '星宇航空（澳門→桃園）' },
-      'BR801': { from: 'TPE T2', to: 'MFM', dep: '10:00', arr: '11:50', note: '長榮航空（桃園→澳門）' },
-      'BR802': { from: 'MFM', to: 'TPE T2', dep: '13:00', arr: '14:45', note: '長榮航空（澳門→桃園）' },
-      'BR132': { from: 'TPE T2', to: 'KIX T1', dep: '08:30', arr: '12:00', note: '長榮航空（桃園→關西）' },
-      'BR131': { from: 'KIX T1', to: 'TPE T2', dep: '13:10', arr: '15:10', note: '長榮航空（關西→桃園）' },
-      'JX820': { from: 'TPE T1', to: 'KIX T1', dep: '07:40', arr: '11:10', note: '星宇航空（桃園→關西）' },
-      'JX821': { from: 'KIX T1', to: 'TPE T1', dep: '12:20', arr: '14:30', note: '星宇航空（關西→桃園）' },
-      'JX800': { from: 'TPE T1', to: 'NRT T2', dep: '08:30', arr: '12:45', note: '星宇航空（桃園→成田）' },
-      'JX801': { from: 'NRT T2', to: 'TPE T1', dep: '13:55', arr: '16:35', note: '星宇航空（成田→桃園）' },
-      'IT736': { from: 'TPE T1', to: 'ISG', dep: '12:30', arr: '14:25', note: '台灣虎航（桃園→石垣島）' },
-      'CX463': { from: 'TPE T1', to: 'HKG T1', dep: '06:00', arr: '08:05', note: '國泰航空（桃園→香港）' }
-    };
 
     const DEFAULT_SUGGESTIONS = {
       '澳門': [
@@ -1163,29 +1146,11 @@
       renderPlanner();
     }
 
-    function lookupFlight() {
-      const code = document.getElementById('flightNo').value.trim().toUpperCase();
-      if (!code) { showToast('請先輸入班機編號'); return; }
-      const info = FLIGHT_DB[code];
-      if (info) {
-        document.getElementById('flightFrom').value = info.from;
-        document.getElementById('flightTo').value = info.to;
-        document.getElementById('flightDepTime').value = info.dep;
-        document.getElementById('flightArrTime').value = info.arr;
-        if (!document.getElementById('flightNote').value) {
-          document.getElementById('flightNote').value = info.note;
-        }
-        showToast(`已帶入 ${code} 常見時刻（請以航空公司最新公告為準）`);
-      } else {
-        showToast('內建資料庫暫無此班機，請點左下「Google 查此班機時刻」確認');
-      }
-    }
-
     function openGoogleFlightSearch() {
       const code = document.getElementById('flightNo').value.trim().toUpperCase();
       const date = document.getElementById('flightDate').value;
       if (!code) { showToast('請先輸入班機編號'); return; }
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(code + ' ' + date + ' 航班時間')}`, '_blank');
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(code + ' ' + date + ' 航班時間 航廈')}`, '_blank');
     }
 
     function handleAddFlight(e) {
