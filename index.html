@@ -18,6 +18,16 @@
       header, aside, #subNavTabs, .no-print { display: none !important; }
       main { max-width: 100% !important; padding: 0 !important; }
     }
+    #printArea { display: none; }
+    @media print {
+      body.custom-print > *:not(#printArea) { display: none !important; }
+      body.custom-print { display: block; background: #fff; }
+      body.custom-print #printArea { display: block; }
+      #printArea h2 { font-size: 16px; font-weight: 700; margin: 18px 0 8px; border-bottom: 2px solid #0d9488; }
+      #printArea h3 { font-size: 13px; font-weight: 700; margin: 10px 0 4px; break-after: avoid; }
+      #printArea p { font-size: 12px; margin: 3px 0; break-inside: avoid; }
+      #printArea img { max-width: 100%; max-height: 120mm; break-inside: avoid; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -89,7 +99,7 @@
             <button onclick="copyItinerary()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
               📋 複製行程
             </button>
-            <button onclick="window.print()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+            <button onclick="openPrintModal()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
               🖨 列印 / PDF
             </button>
             <button onclick="deleteCurrentTrip()" class="text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-lg transition">
@@ -481,6 +491,21 @@
     <img id="lightboxImg" src="" alt="" class="max-h-[80vh] max-w-[95vw] rounded-xl bg-white p-2 shadow-2xl">
     <p class="text-slate-300 text-xs mt-3">點擊任意處關閉</p>
   </div>
+
+  <div id="printModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-3">選擇列印範圍</h3>
+        <label class="flex items-center gap-2 text-sm py-1.5"><input type="checkbox" name="printPart" value="flight" checked class="w-4 h-4 accent-teal-600">航班與住宿</label>
+        <label class="flex items-center gap-2 text-sm py-1.5"><input type="checkbox" name="printPart" value="plan" checked class="w-4 h-4 accent-teal-600">行程規劃（全部天數）</label>
+        <label class="flex items-center gap-2 text-sm py-1.5"><input type="checkbox" name="printPart" value="memo" checked class="w-4 h-4 accent-teal-600">備忘事項</label>
+        <label class="flex items-center gap-2 text-sm py-1.5"><input type="checkbox" name="printPart" value="photo" checked class="w-4 h-4 accent-teal-600">圖片附件</label>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('printModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+        <button onclick="printSelected()" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">列印／存成 PDF</button>
+      </div>
+    </div>
+  </div>
+  <div id="printArea"></div>
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
@@ -1445,6 +1470,45 @@
       } catch (e) {
         showToast('匯入失敗：檔案格式不符或儲存空間不足');
       }
+    }
+
+    function openPrintModal() {
+      document.getElementById('printModal').classList.remove('hidden');
+    }
+
+    async function printSelected() {
+      const trip = getCurrentTrip();
+      const parts = [...document.querySelectorAll('input[name="printPart"]:checked')].map(x => x.value);
+      if (!trip) return;
+      if (!parts.length) return showToast('請至少勾選一個項目');
+      const e = escapeHtml;
+      const line = (...a) => `<p>${a.filter(Boolean).map(e).join('　')}</p>`;
+      const list = (arr, fn) => arr.length ? arr.map(fn).join('') : '<p>（沒有資料）</p>';
+      let html = `<h1 style="font-size:20px;font-weight:700">${e(trip.destination)}　${trip.daysCount} 天行程</h1>`;
+      if (parts.includes('flight')) {
+        html += '<h2>航班</h2>' + list(trip.flights, f =>
+          line(f.type, f.flightNo, f.date, `${f.from || '出發地'} ${f.depTime} → ${f.to || '目的地'} ${f.arrTime}`, f.note));
+        html += '<h2>住宿</h2>' + list(trip.hotels, h =>
+          line(h.name, `${h.checkIn} 至 ${h.checkOut}`, h.address, h.ref, h.note));
+      }
+      if (parts.includes('plan')) {
+        html += '<h2>行程規劃</h2>' + trip.days.map((day, i) => `<h3>第 ${i + 1} 天</h3>` +
+          list([...day].sort((a, b) => String(a.time).localeCompare(String(b.time))), s =>
+            line(s.time, s.name, s.duration, Number(s.cost) ? `NT$ ${Number(s.cost).toLocaleString()}` : '', s.note))).join('');
+      }
+      if (parts.includes('memo')) {
+        html += '<h2>備忘事項</h2>' + list(trip.memos, m => line(m.done ? '☑' : '☐', m.text));
+      }
+      if (parts.includes('photo')) {
+        html += '<h2>圖片附件</h2>' + list(trip.memoPhotos, p => `${line(p.label)}<img src="${e(p.dataUrl)}" alt="">`);
+      }
+      const area = document.getElementById('printArea');
+      area.innerHTML = html;
+      closeModal('printModal');
+      await Promise.all([...area.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
+      document.body.classList.add('custom-print');
+      window.addEventListener('afterprint', () => document.body.classList.remove('custom-print'), { once: true });
+      window.print();
     }
 
     function escapeHtml(str) {
