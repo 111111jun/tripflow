@@ -1414,6 +1414,73 @@
 
     function deleteEditingTrip() { deleteTripById(editingTripId); }
 
+    // ===== 24 小時制時間選擇器 =====
+    const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+    function initTimePicker(input) {
+      const wrap = input.parentElement;
+      const box = wrap.querySelector('.time-picker');
+      const error = wrap.querySelector('.time-error');
+      const column = (part, count, label) => `<div class="relative h-44 w-14 overflow-y-auto" aria-label="${label}">${Array.from({ length: count }, (_, n) =>
+        `<button type="button" tabindex="-1" data-part="${part}" data-v="${String(n).padStart(2, '0')}" class="block w-full py-1.5 text-sm rounded hover:bg-teal-50">${String(n).padStart(2, '0')}</button>`).join('')}</div>`;
+      box.innerHTML = column(0, 24, '時') + column(1, 60, '分');
+
+      // 依目前輸入（可能只打一半）高亮並捲動
+      const sync = () => {
+        const [, h, m] = input.value.match(/^(\d{2}):?(\d{2})?/) || [];
+        box.querySelectorAll('button').forEach(b => {
+          const on = b.dataset.v === (b.dataset.part === '0' ? h : m);
+          b.classList.toggle('bg-teal-500', on);
+          b.classList.toggle('text-white', on);
+          if (on) b.parentElement.scrollTop = b.offsetTop - (b.parentElement.clientHeight - b.offsetHeight) / 2;
+        });
+      };
+      const setError = bad => {
+        input.setCustomValidity(bad ? '請輸入 00:00–23:59' : '');
+        error.classList.toggle('hidden', !bad);
+        input.classList.toggle('!border-rose-500', bad);
+      };
+      const open = () => {
+        document.querySelectorAll('.time-picker').forEach(x => x !== box && x.classList.add('hidden'));
+        box.classList.remove('hidden');
+        sync();
+      };
+      const close = () => box.classList.add('hidden');
+      const normalize = () => {
+        const d = input.value.replace(/[^\d]/g, '');
+        if (d.length === 3 || d.length === 4) input.value = d.padStart(4, '0').replace(/(\d\d)$/, ':$1');
+        setError(input.value !== '' && !TIME_RE.test(input.value));
+      };
+
+      input.addEventListener('focus', open);
+      input.addEventListener('click', open);
+      input.addEventListener('input', () => {
+        input.value = input.value.replace('：', ':').replace(/[^\d:]/g, '');
+        if (/^\d{4}$/.test(input.value)) normalize();
+        else setError(false);
+        open();
+      });
+      input.addEventListener('blur', () => { normalize(); close(); });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Escape') close();
+        if (e.key === 'Enter') { normalize(); close(); }
+      });
+      wrap.querySelector('[aria-label="選擇時間"]').addEventListener('click', () => { input.focus(); open(); });
+      box.addEventListener('mousedown', e => e.preventDefault()); // 點清單時輸入框不失焦
+      box.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const [h, m] = TIME_RE.test(input.value) ? input.value.split(':') : ['00', '00'];
+        input.value = b.dataset.part === '0' ? `${b.dataset.v}:${m}` : `${h}:${b.dataset.v}`;
+        setError(false);
+        sync();
+        if (b.dataset.part === '1') close();
+      });
+      input.form.addEventListener('reset', () => { setError(false); close(); });
+      document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
+    }
+    document.querySelectorAll('[data-time24]').forEach(initTimePicker);
+
     function editMemo(idx) {
       const trip = getCurrentTrip();
       const text = prompt('編輯備忘事項', trip.memos[idx].text);
