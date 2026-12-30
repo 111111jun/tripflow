@@ -48,6 +48,7 @@
         <button id="backHomeBtn" onclick="showDashboard()" class="hidden text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">
           ← 我的旅程
         </button>
+        <button id="editModeBtn" onclick="toggleEditMode()" class="text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:border-teal-400 px-3.5 py-1.5 rounded-lg">編輯</button>
         <button onclick="openNewTripModal()" class="text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 px-3.5 py-1.5 rounded-lg shadow-sm transition">
           ＋ 新增旅程
         </button>
@@ -95,7 +96,6 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <button onclick="openEditTripModal()" class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-lg">編輯旅程</button>
             <button onclick="copyItinerary()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
               📋 複製行程
             </button>
@@ -293,7 +293,8 @@
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('newTripModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+          <button type="button" id="deleteTripBtn" onclick="deleteEditingTrip()" class="hidden mr-auto px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-lg">刪除旅程</button>
+            <button type="button" onclick="closeModal('newTripModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
           <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">建立並開始規劃</button>
         </div>
       </form>
@@ -368,7 +369,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">日期 <span class="text-rose-500">*</span></label>
-            <input id="flightDate" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <input min="2000-01-01" max="2099-12-31" id="flightDate" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
           </div>
         </div>
         <div>
@@ -390,11 +391,21 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">起飛時間 <span class="text-rose-500">*</span></label>
-            <input id="flightDepTime" type="time" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <div class="relative">
+              <input required autocomplete="off" data-time24 id="flightDepTime" type="text" inputmode="numeric" maxlength="5" placeholder="例如 14:30" class="pr-9 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <button type="button" tabindex="-1" class="absolute right-1 top-1.5 p-1.5 text-slate-400 hover:text-teal-500" aria-label="選擇時間"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+              <div class="time-picker hidden absolute right-0 bottom-full mb-1 z-10 flex gap-1 p-1 bg-white border border-teal-500 rounded-lg shadow-lg"></div>
+              <p class="time-error hidden text-xs text-rose-600 mt-1">請輸入 00:00–23:59</p>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">抵達時間 <span class="text-rose-500">*</span></label>
-            <input id="flightArrTime" type="time" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <div class="relative">
+              <input required autocomplete="off" data-time24 id="flightArrTime" type="text" inputmode="numeric" maxlength="5" placeholder="例如 14:30" class="pr-9 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <button type="button" tabindex="-1" class="absolute right-1 top-1.5 p-1.5 text-slate-400 hover:text-teal-500" aria-label="選擇時間"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+              <div class="time-picker hidden absolute right-0 bottom-full mb-1 z-10 flex gap-1 p-1 bg-white border border-teal-500 rounded-lg shadow-lg"></div>
+              <p class="time-error hidden text-xs text-rose-600 mt-1">請輸入 00:00–23:59</p>
+            </div>
           </div>
         </div>
         <div>
@@ -426,11 +437,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">入住日期 <span class="text-rose-500">*</span></label>
-            <input id="hotelCheckIn" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <input min="2000-01-01" max="2099-12-31" id="hotelCheckIn" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">退房日期 <span class="text-rose-500">*</span></label>
-            <input id="hotelCheckOut" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <input min="2000-01-01" max="2099-12-31" id="hotelCheckOut" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
           </div>
         </div>
         <div>
@@ -699,6 +710,7 @@
     }
 
     function showDashboard() {
+      document.getElementById('editModeBtn').classList.remove('hidden');
       currentTripId = null;
       document.getElementById('dashboardView').classList.remove('hidden');
       document.getElementById('plannerView').classList.add('hidden');
@@ -707,6 +719,9 @@
     }
 
     function openTrip(id) {
+      editMode = false;
+      document.getElementById('editModeBtn').textContent = '編輯';
+      document.getElementById('editModeBtn').classList.add('hidden');
       currentTripId = id;
       currentDayIdx = 0;
       currentSection = 'flightHotel';
@@ -737,6 +752,14 @@
       });
     }
 
+    let editMode = false;
+    function toggleEditMode() {
+      editMode = !editMode;
+      document.getElementById('editModeBtn').textContent = editMode ? '完成' : '編輯';
+      renderDashboard();
+      if (editMode) showToast('點一下要編輯的旅程');
+    }
+
     function renderDashboard() {
       const grid = document.getElementById('tripCardsGrid');
       grid.innerHTML = trips.map(trip => {
@@ -744,11 +767,14 @@
         const totalCost = trip.days.reduce((sum, d) => sum + d.reduce((s, x) => s + Number(x.cost || 0), 0), 0);
         const hasBudget = trip.budget !== null && trip.budget !== undefined && trip.budget > 0;
         return `
-          <div onclick="openTrip('${trip.id}')" class="group cursor-pointer bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <div onclick="${editMode ? 'openEditTripModal' : 'openTrip'}('${trip.id}')" class="${editMode ? 'ring-2 ring-teal-500 ' : ''}group cursor-pointer bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
             <div class="h-28 bg-gradient-to-br ${trip.gradient} p-4 flex flex-col justify-between text-white">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-semibold bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full">${escapeHtml(trip.style)}</span>
-                <span class="text-xs font-medium opacity-90">${trip.daysCount} 天 ${Math.max(0, trip.daysCount - 1)} 夜</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium opacity-90">${trip.daysCount} 天 ${Math.max(0, trip.daysCount - 1)} 夜</span>
+                  ${editMode ? `<button onclick="event.stopPropagation(); deleteTripById('${trip.id}')" class="w-7 h-7 rounded-full bg-white text-rose-600 font-bold shadow hover:bg-rose-50" aria-label="刪除旅程" title="刪除旅程">✕</button>` : ''}
+                </div>
               </div>
               <h3 class="text-2xl font-bold tracking-tight">${escapeHtml(trip.destination)}</h3>
             </div>
@@ -1358,13 +1384,14 @@
     }
 
     function setTripModal(title) {
+      document.getElementById('deleteTripBtn').classList.toggle('hidden', title !== '編輯旅程');
       const modal = document.getElementById('newTripModal');
       modal.querySelector('h3').textContent = title;
       modal.querySelector('[type="submit"]').textContent = title === '編輯旅程' ? '儲存變更' : '建立旅程';
     }
 
-    function openEditTripModal() {
-      const trip = getCurrentTrip();
+    function openEditTripModal(id) {
+      const trip = trips.find(t => t.id === id);
       if (!trip) return;
       editingTripId = trip.id;
       setTripModal('編輯旅程');
@@ -1374,6 +1401,18 @@
       document.getElementById('newTripStyle').value = trip.style;
       document.getElementById('newTripModal').classList.remove('hidden');
     }
+
+    function deleteTripById(id) {
+      const trip = trips.find(t => t.id === id);
+      if (!trip || !confirm(`確定要刪除「${trip.destination}」這趟旅程嗎？`)) return;
+      trips = trips.filter(t => t !== trip);
+      saveTrips();
+      closeModal('newTripModal');
+      renderDashboard();
+      showToast('已刪除旅程');
+    }
+
+    function deleteEditingTrip() { deleteTripById(editingTripId); }
 
     function editMemo(idx) {
       const trip = getCurrentTrip();
@@ -1397,7 +1436,7 @@
         Object.assign(editing, { destination, daysCount, style, days, budget: rawBudget === '' ? null : Number(rawBudget) });
         saveTrips();
         closeModal('newTripModal');
-        openTrip(editing.id);
+        renderDashboard();
         showToast('已更新旅程');
         return;
       }
