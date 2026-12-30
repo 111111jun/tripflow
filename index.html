@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TripFlow AI｜智慧旅遊行程規劃平台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%276%27%20fill%3D%27%230d9488%27/%3E%3Cpath%20fill%3D%27%23fff%27%20transform%3D%27translate%283%203%29%20scale%28.75%29%27%20d%3D%27M21%2016v-2l-8-5V3.5a1.5%201.5%200%200%200-3%200V9l-8%205v2l8-2.5V19l-2%201.5V22l3.5-1%203.5%201v-1.5L13%2019v-5.5l8%202.5z%27/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,9 +37,7 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 cursor-pointer" onclick="showDashboard()">
-        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shadow-sm">
-          TF
-        </div>
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shadow-sm"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-none">TripFlow AI</h1>
           <p class="text-[11px] text-slate-500 mt-0.5">智慧旅遊行程規劃平台</p>
@@ -96,10 +95,11 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 no-print">
+            <button onclick="openEditTripModal()" class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-lg">編輯旅程</button>
             <button onclick="copyItinerary()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
               📋 複製行程
             </button>
-            <button onclick="openPrintModal()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+<button onclick="openPrintModal()" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
               🖨 列印 / PDF
             </button>
             <button onclick="deleteCurrentTrip()" class="text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-lg transition">
@@ -849,7 +849,7 @@
                     </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0 no-print">
-                    <button onclick="openEditStopModal(${idx})" class="p-1 text-xs text-slate-600 rounded hover:bg-slate-100" title="編輯">✎</button>
+                    <button onclick="openEditStopModal(${idx})" class="p-1 text-xs text-slate-600 rounded hover:bg-slate-100" title="編輯" aria-label="編輯"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.75 3.75z"/></svg></button>
                     <button onclick="removeStop(${idx})" class="p-1 text-xs text-rose-500 rounded hover:bg-rose-50" title="刪除">✕</button>
                   </div>
                 </div>
@@ -879,7 +879,10 @@
                 <span class="font-bold text-slate-900 font-mono">${escapeHtml(f.flightNo)}</span>
                 <span class="text-xs text-slate-500">${escapeHtml(f.date)}</span>
               </div>
-              <button onclick="removeFlight(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded">✕</button>
+              <div class="flex items-center gap-1 shrink-0 no-print">
+                <button onclick="openFlightModal(${idx})" class="p-1 text-xs text-slate-600 rounded hover:bg-slate-100" title="編輯" aria-label="編輯"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.75 3.75z"/></svg></button>
+                <button onclick="removeFlight(${idx})" class="p-1 text-xs text-rose-500 rounded hover:bg-rose-50" title="刪除" aria-label="刪除">✕</button>
+              </div>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2.5">
               <div>
@@ -918,7 +921,10 @@
                 <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(h.name)}</h4>
                 <p class="text-xs text-teal-700 font-medium mt-0.5">${escapeHtml(h.checkIn)} ～ ${escapeHtml(h.checkOut)}</p>
               </div>
-              <button onclick="removeHotel(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded">✕</button>
+              <div class="flex items-center gap-1 shrink-0 no-print">
+                <button onclick="openHotelModal(${idx})" class="p-1 text-xs text-slate-600 rounded hover:bg-slate-100" title="編輯" aria-label="編輯"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.75 3.75z"/></svg></button>
+                <button onclick="removeHotel(${idx})" class="p-1 text-xs text-rose-500 rounded hover:bg-rose-50" title="刪除" aria-label="刪除">✕</button>
+              </div>
             </div>
             ${h.address ? `<p class="text-xs text-slate-600 mt-2">📍 ${escapeHtml(h.address)}</p>` : ''}
             ${h.ref ? `<p class="text-xs text-slate-500 mt-1">🧾 訂房：${escapeHtml(h.ref)}</p>` : ''}
@@ -945,7 +951,7 @@
             <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMemo(${idx})" class="w-4 h-4 accent-teal-600 rounded">
             <span class="text-sm ${m.done ? 'line-through text-slate-400' : 'text-slate-800'} break-words">${escapeHtml(m.text)}</span>
           </label>
-          <button onclick="removeMemo(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded">✕</button>
+          <button onclick="editMemo(${idx})" class="text-xs text-teal-700 hover:bg-teal-50 px-1.5 py-0.5 rounded">編輯</button><button onclick="removeMemo(${idx})" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded">✕</button>
         </div>
       `).join('');
     }
@@ -1146,7 +1152,7 @@
       e.preventDefault();
       const trip = getCurrentTrip();
       if (!trip) return;
-      trip.flights.push({
+      upsert(trip.flights, {
         id: 'f-' + Date.now(),
         type: document.getElementById('flightType').value,
         date: document.getElementById('flightDate').value,
@@ -1161,7 +1167,7 @@
       closeModal('flightModal');
       e.target.reset();
       renderFlights(trip);
-      showToast('已新增航班資訊');
+      showToast('已儲存航班資訊');
     }
 
     function removeFlight(idx) {
@@ -1175,7 +1181,7 @@
       e.preventDefault();
       const trip = getCurrentTrip();
       if (!trip) return;
-      trip.hotels.push({
+      upsert(trip.hotels, {
         id: 'h-' + Date.now(),
         name: document.getElementById('hotelName').value.trim(),
         checkIn: document.getElementById('hotelCheckIn').value,
@@ -1188,7 +1194,7 @@
       closeModal('hotelModal');
       e.target.reset();
       renderHotels(trip);
-      showToast('已新增住宿資訊');
+      showToast('已儲存住宿資訊');
     }
 
     function removeHotel(idx) {
@@ -1318,11 +1324,65 @@
       }
     }
 
-    function openNewTripModal() { document.getElementById('newTripModal').classList.remove('hidden'); }
-    function openFlightModal() { document.getElementById('flightModal').classList.remove('hidden'); }
-    function openHotelModal() { document.getElementById('hotelModal').classList.remove('hidden'); }
+    function openNewTripModal() {
+      editingTripId = null;
+      setTripModal('建立新旅程');
+      document.querySelector('#newTripModal form').reset();
+      document.getElementById('newTripModal').classList.remove('hidden');
+    }
+    function openFlightModal(idx) { openItemModal('flightModal', idx, getCurrentTrip()?.flights,
+      { flightType: 'type', flightDate: 'date', flightNo: 'flightNo', flightFrom: 'from', flightTo: 'to', flightDepTime: 'depTime', flightArrTime: 'arrTime', flightNote: 'note' }); }
+    function openHotelModal(idx) { openItemModal('hotelModal', idx, getCurrentTrip()?.hotels,
+      { hotelName: 'name', hotelCheckIn: 'checkIn', hotelCheckOut: 'checkOut', hotelAddress: 'address', hotelRef: 'ref', hotelNote: 'note' }); }
     function openPhotoModal() { document.getElementById('photoModal').classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    let editingTripId = null;
+    let editingId = null; // 正在編輯的航班或住宿
+
+    function openItemModal(modalId, idx, list, fields) {
+      const modal = document.getElementById(modalId);
+      modal.querySelector('form').reset();
+      const item = Number.isInteger(idx) ? list[idx] : null;
+      editingId = item ? item.id : null;
+      if (item) for (const [input, key] of Object.entries(fields)) document.getElementById(input).value = item[key] ?? '';
+      modal.classList.remove('hidden');
+    }
+
+    // 有正在編輯的項目就覆蓋，否則新增
+    function upsert(list, item) {
+      const i = editingId ? list.findIndex(x => x.id === editingId) : -1;
+      if (i >= 0) list[i] = { ...list[i], ...item, id: editingId };
+      else list.push(item);
+      editingId = null;
+    }
+
+    function setTripModal(title) {
+      const modal = document.getElementById('newTripModal');
+      modal.querySelector('h3').textContent = title;
+      modal.querySelector('[type="submit"]').textContent = title === '編輯旅程' ? '儲存變更' : '建立旅程';
+    }
+
+    function openEditTripModal() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      editingTripId = trip.id;
+      setTripModal('編輯旅程');
+      document.getElementById('newTripDest').value = trip.destination;
+      document.getElementById('newTripDays').value = trip.daysCount;
+      document.getElementById('newTripBudget').value = trip.budget ?? '';
+      document.getElementById('newTripStyle').value = trip.style;
+      document.getElementById('newTripModal').classList.remove('hidden');
+    }
+
+    function editMemo(idx) {
+      const trip = getCurrentTrip();
+      const text = prompt('編輯備忘事項', trip.memos[idx].text);
+      if (!text || !text.trim()) return;
+      trip.memos[idx].text = text.trim();
+      saveTrips();
+      renderMemos(trip);
+    }
 
     function handleCreateTrip(e) {
       e.preventDefault();
@@ -1330,6 +1390,17 @@
       const daysCount = Math.max(1, Math.min(14, Number(document.getElementById('newTripDays').value)));
       const rawBudget = document.getElementById('newTripBudget').value.trim();
       const style = document.getElementById('newTripStyle').value;
+      const editing = trips.find(t => t.id === editingTripId);
+      if (editing) {
+        if (editing.days.slice(daysCount).some(d => d.length) && !confirm('減少天數會刪除後面幾天的行程，確定嗎？')) return;
+        const days = Array.from({ length: daysCount }, (_, i) => editing.days[i] || []);
+        Object.assign(editing, { destination, daysCount, style, days, budget: rawBudget === '' ? null : Number(rawBudget) });
+        saveTrips();
+        closeModal('newTripModal');
+        openTrip(editing.id);
+        showToast('已更新旅程');
+        return;
+      }
       const newTrip = {
         id: 'trip-' + Date.now(),
         destination,
