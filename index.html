@@ -66,15 +66,6 @@
           <h2 class="text-2xl font-bold text-slate-900">我的旅程</h2>
           <p class="text-sm text-slate-500 mt-1">點選任一旅程進入規劃畫面，支援行程編輯、航班與住宿、備忘錄及圖片附件管理。</p>
         </div>
-        <div class="text-xs text-slate-500 bg-white border border-slate-200 px-3 py-2 rounded-lg">
-          資料自動儲存於本機瀏覽器 <span class="font-mono text-slate-700">localStorage</span>，換裝置請用匯出／匯入
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2 mb-4">
-        <button onclick="exportTrips()" class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-teal-300 px-3 py-2 rounded-lg">匯出行程</button>
-        <button onclick="document.getElementById('importInput').click()" class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-teal-300 px-3 py-2 rounded-lg">匯入行程</button>
-        <input id="importInput" type="file" accept=".json,application/json" class="hidden" onchange="importTrips(event)">
       </div>
 
       <div id="tripCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -518,6 +509,17 @@
       <div class="flex justify-end gap-2 mt-5">
         <button type="button" onclick="closeModal('overnightModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">回去修改</button>
         <button type="button" onclick="confirmOvernight()" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">是，隔天抵達</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="askModal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4" style="z-index:70">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <p id="askText" class="text-sm font-semibold text-slate-800"></p>
+      <input id="askInput" type="text" class="hidden w-full mt-3 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-teal-500">
+      <div class="flex justify-end gap-2 mt-5">
+        <button type="button" id="askCancel" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+        <button type="button" id="askOk" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">確定</button>
       </div>
     </div>
   </div>
@@ -1439,9 +1441,9 @@
       document.getElementById('newTripModal').classList.remove('hidden');
     }
 
-    function deleteTripById(id) {
+    async function deleteTripById(id) {
       const trip = trips.find(t => t.id === id);
-      if (!trip || !confirm(`確定要刪除「${trip.destination}」這趟旅程嗎？`)) return;
+      if (!trip || !(await askDialog(`確定要刪除「${trip.destination}」這趟旅程嗎？`))) return;
       trips = trips.filter(t => t !== trip);
       saveTrips();
       closeModal('newTripModal');
@@ -1523,16 +1525,35 @@
       document.getElementById('hotelCheckOut').min = isNaN(next) ? '2000-01-01' : next.toISOString().slice(0, 10);
     });
 
-    function editMemo(idx) {
+    // 不用瀏覽器的 confirm/prompt（部分環境會擋掉），改用網頁內視窗
+    function askDialog(message, value) {
+      const modal = document.getElementById('askModal');
+      const input = document.getElementById('askInput');
+      const isInput = value !== undefined;
+      document.getElementById('askText').textContent = message;
+      input.classList.toggle('hidden', !isInput);
+      input.value = isInput ? value : '';
+      modal.classList.remove('hidden');
+      return new Promise(resolve => {
+        const done = ok => {
+          modal.classList.add('hidden');
+          resolve(isInput ? (ok ? input.value : null) : ok);
+        };
+        document.getElementById('askOk').onclick = () => done(true);
+        document.getElementById('askCancel').onclick = () => done(false);
+      });
+    }
+
+    async function editMemo(idx) {
       const trip = getCurrentTrip();
-      const text = prompt('編輯備忘事項', trip.memos[idx].text);
+      const text = await askDialog('編輯備忘事項', trip.memos[idx].text);
       if (!text || !text.trim()) return;
       trip.memos[idx].text = text.trim();
       saveTrips();
       renderMemos(trip);
     }
 
-    function handleCreateTrip(e) {
+    async function handleCreateTrip(e) {
       e.preventDefault();
       const destination = document.getElementById('newTripDest').value.trim();
       const daysCount = Math.max(1, Math.min(14, Number(document.getElementById('newTripDays').value)));
@@ -1540,7 +1561,7 @@
       const style = document.getElementById('newTripStyle').value;
       const editing = trips.find(t => t.id === editingTripId);
       if (editing) {
-        if (editing.days.slice(daysCount).some(d => d.length) && !confirm('減少天數會刪除後面幾天的行程，確定嗎？')) return;
+        if (editing.days.slice(daysCount).some(d => d.length) && !(await askDialog('減少天數會刪除後面幾天的行程，確定嗎？'))) return;
         const days = Array.from({ length: daysCount }, (_, i) => editing.days[i] || []);
         Object.assign(editing, { destination, daysCount, style, days, budget: rawBudget === '' ? null : Number(rawBudget) });
         saveTrips();
@@ -1570,10 +1591,10 @@
       showToast(`已建立「${destination}」${daysCount} 天行程！`);
     }
 
-    function deleteCurrentTrip() {
+    async function deleteCurrentTrip() {
       const trip = getCurrentTrip();
       if (!trip) return;
-      if (!confirm(`確定要刪除「${trip.destination}」這趟旅程嗎？`)) return;
+      if (!(await askDialog(`確定要刪除「${trip.destination}」這趟旅程嗎？`))) return;
       trips = trips.filter(t => t.id !== currentTripId);
       saveTrips();
       showDashboard();
@@ -1604,45 +1625,6 @@
         });
       });
       navigator.clipboard.writeText(text).then(() => showToast('完整行程已複製到剪貼簿！'));
-    }
-
-    function exportTrips() {
-      const blob = new Blob([JSON.stringify({ app: 'tripflow', trips })], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'tripflow-backup.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-
-    // 匯入的檔案不一定可信：會直接放進 HTML 的欄位要先檢查
-    function safeTrip(t, i) {
-      if (!t || typeof t.destination !== 'string' || !Array.isArray(t.days)) throw new Error('格式錯誤');
-      const trip = normalizeTrip(t);
-      if (!/^[\w-]+$/.test(trip.id)) trip.id = 'import-' + Date.now() + '-' + i;
-      if (!/^[\w\s\/-]+$/.test(trip.gradient)) trip.gradient = 'from-teal-500 to-cyan-600';
-      trip.daysCount = Number(trip.daysCount) || trip.days.length;
-      trip.memoPhotos = trip.memoPhotos.filter(p => /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(p.dataUrl));
-      return trip;
-    }
-
-    async function importTrips(event) {
-      const file = event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-      try {
-        const incoming = JSON.parse(await file.text()).trips.map(safeTrip);
-        const ids = new Set(incoming.map(t => String(t.id)));
-        const same = trips.filter(t => ids.has(String(t.id))).length;
-        if (same && !confirm(`有 ${same} 個旅程已存在，要用檔案裡的版本覆蓋嗎？`)) return;
-        const merged = [...trips.filter(t => !ids.has(String(t.id))), ...incoming];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        trips = merged;
-        renderDashboard();
-        showToast(`已匯入 ${incoming.length} 個旅程`);
-      } catch (e) {
-        showToast('匯入失敗：檔案格式不符或儲存空間不足');
-      }
     }
 
     function openPrintModal() {
